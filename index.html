@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coffee Shop Queue Simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="bg-texture"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">☕</span>
+        <div>
+          <div class="logo-title">BrewQueue</div>
+          <div class="logo-sub">Coffee Shop Queue Simulator</div>
+        </div>
+      </div>
+      <div class="header-badge">Discrete-Event Simulation</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- INTRO -->
+    <section class="intro-section">
+      <div class="intro-art" aria-hidden="true">
+      <img
+        src="logo.png"
+        alt=""
+        class="intro-art-img"
+      >
+    </div>
+
+    <h1 class="page-title">Coffee Shop<br><em>Queue Simulation</em></h1>
+      <p class="page-desc">
+        A Discrete-Event Simulation (DES) model of a coffee shop queue that allow users to adjust parameters and see how staffing, customer arrivals, service time, and queue limits affect wait time, service flow, and queue performance.
+      <div class="team-chips">
+        <span class="chip">Atienza, Ulrich </span>
+        <span class="chip">Lobrico, JB</span>
+        <span class="chip">Pescasio, Emmanuel</span>
+        <span class="chip">Quiño, Cherry </span>
+        <span class="chip chip-section">BSIT 32E2</span>
+      </div>
+    </section>
+
+    <div class="sim-layout">
+
+      <!-- LEFT: CONTROLS -->
+      <aside class="controls-panel">
+        <div class="panel-title">Simulation Parameters</div>
+
+        <div class="control-group">
+          <div class="cg-label">Servers / Cashiers</div>
+          <div class="slider-row">
+            <input type="range" min="1" max="5" value="2" step="1" id="sl-servers" class="slider">
+            <span class="slider-val" id="out-servers">2</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Arrival Rate <span class="cg-unit">(customers/min)</span></div>
+          <div class="slider-row">
+            <input type="range" min="0.5" max="5" value="1.5" step="0.5" id="sl-arrival" class="slider">
+            <span class="slider-val" id="out-arrival">1.5</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Avg Service Time <span class="cg-unit">(minutes)</span></div>
+          <div class="slider-row">
+            <input type="range" min="1" max="8" value="3" step="1" id="sl-service" class="slider">
+            <span class="slider-val" id="out-service">3</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Max Queue Capacity</div>
+          <div class="slider-row">
+            <input type="range" min="3" max="20" value="10" step="1" id="sl-capacity" class="slider">
+            <span class="slider-val" id="out-capacity">10</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Simulation Duration <span class="cg-unit">(minutes)</span></div>
+          <div class="slider-row">
+            <input type="range" min="30" max="480" value="120" step="30" id="sl-time" class="slider">
+            <span class="slider-val" id="out-time">120</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Peak Hour Multiplier</div>
+          <div class="slider-row">
+            <input type="range" min="1" max="3" value="2" step="0.5" id="sl-peak" class="slider">
+            <span class="slider-val" id="out-peak">2x</span>
+          </div>
+          <div class="cg-hint">Arrival rate boost during peak hours (30%–65% of sim time)</div>
+        </div>
+
+        <div class="control-group">
+          <div class="cg-label">Playback Speed</div>
+          <select id="sel-speed" class="select">
+            <option value="800">Slow</option>
+            <option value="300" selected>Normal</option>
+            <option value="80">Fast</option>
+            <option value="10">Instant</option>
+          </select>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn-run" id="btn-run">▶ Run Simulation</button>
+          <button class="btn-reset" id="btn-reset">↺ Reset</button>
+        </div>
+
+        <div class="legend-box">
+          <div class="legend-title">Legend</div>
+          <div class="legend-row"><span class="legend-dot dot-waiting"></span> Waiting in queue</div>
+          <div class="legend-row"><span class="legend-dot dot-serving"></span> Being served</div>
+          <div class="legend-row"><span class="legend-dot dot-free"></span> Server free</div>
+          <div class="legend-row"><span class="legend-dot dot-busy"></span> Server busy</div>
+          <div class="legend-row"><span class="legend-bar bar-normal"></span> Normal hour</div>
+          <div class="legend-row"><span class="legend-bar bar-peak"></span> Peak hour</div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: SIMULATION VIEW -->
+      <div class="sim-panel">
+
+        <!-- METRICS -->
+        <div class="metrics-grid">
+          <div class="metric-card" id="mc-wait">
+            <div class="mc-icon">⏱</div>
+            <div class="mc-val" id="m-wait">—</div>
+            <div class="mc-label">Avg Wait Time</div>
+            <div class="mc-unit">minutes</div>
+          </div>
+          <div class="metric-card" id="mc-served">
+            <div class="mc-icon">✓</div>
+            <div class="mc-val" id="m-served">—</div>
+            <div class="mc-label">Customers Served</div>
+            <div class="mc-unit">total</div>
+          </div>
+          <div class="metric-card" id="mc-turned">
+            <div class="mc-icon">✕</div>
+            <div class="mc-val" id="m-turned">—</div>
+            <div class="mc-label">Turned Away</div>
+            <div class="mc-unit">queue full</div>
+          </div>
+          <div class="metric-card" id="mc-util">
+            <div class="mc-icon">◈</div>
+            <div class="mc-val" id="m-util">—</div>
+            <div class="mc-label">Server Utilization</div>
+            <div class="mc-unit">percent</div>
+          </div>
+        </div>
+
+        <!-- LIVE VISUAL -->
+        <div class="live-card">
+         <div class="live-header">
+          <span class="live-title">Live View</span>
+          <span class="live-time" id="live-time">t = 0 min</span>
+          <span class="live-time" id="total-arrivals">Arrivals: 0</span>
+          <span class="status-pill" id="status-pill">Ready</span>
+        </div>
+
+
+          <div class="live-section-label">Queue (Waiting Customers)</div>
+          <div class="queue-track" id="queue-vis">
+            <span class="empty-msg">No customers yet — hit Run to start</span>
+          </div>
+
+          <div class="live-section-label" style="margin-top:16px;">Servers</div>
+          <div class="server-row" id="server-vis"></div>
+        </div>
+
+        <!-- CHART -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="live-title">Queue Length Over Time</span>
+            <div class="chart-legend">
+              <span class="cl-item"><span class="cl-box cl-normal"></span> Normal</span>
+              <span class="cl-item"><span class="cl-box cl-peak"></span> Peak Hour</span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-wrap">
+            <div class="chart-bars" id="chart-bars"></div>
+            <div class="chart-yaxis" id="chart-yaxis"></div>
+          </div>
+          <div class="chart-xlabel">Time →</div>
+        </div>
+
+        <!-- EVENT LOG -->
+        <div class="log-card">
+          <div class="log-header">
+            <span class="live-title">Event Log</span>
+            <button class="log-clear" id="btn-clear-log">Clear</button>
+          </div>
+          <div class="log-box" id="log-box">
+            <div class="log-placeholder">Events will appear here during simulation...</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <section class="how-section">
+      <h2 class="how-title">How It Works</h2>
+      <div class="how-grid">
+        <div class="how-card">
+          <div class="how-num">01</div>
+          <div class="how-name">Arrival</div>
+          <div class="how-desc">Customers arrive at random times based on the arrival rate set. This helps shows how often people enter the coffee shop during the simulation.</div>
+        </div>
+        <div class="how-card">
+          <div class="how-num">02</div>
+          <div class="how-name">Queue</div>
+          <div class="how-desc">If all servers are busy, customers join the waiting queue — up to the maximum capacity. Full queue = customer turned away.</div>
+        </div>
+        <div class="how-card">
+          <div class="how-num">03</div>
+          <div class="how-name">Service</div>
+          <div class="how-desc">When a server is free, the next customer is served. Service time varies randomly around the average you set.</div>
+        </div>
+        <div class="how-card">
+          <div class="how-num">04</div>
+          <div class="how-name">Peak Hours</div>
+          <div class="how-desc">During 30%–65% of the simulation time (simulating rush hours), arrival rate is multiplied by the peak hour multiplier.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div>BSIT 32E2 · Quantitative Models, Modeling and Simulation · Final Project · 2026</div>
+  </footer>
+
+   <!-- connection sa lahat ng js -->
+  <script src="js/utils.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/simulation-core.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
